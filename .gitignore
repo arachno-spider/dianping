@@ -87,3 +87,12 @@ ENV/
 
 # Rope project settings
 .ropeproject
+
+# 系统/编辑器垃圾文件
+.DS_Store
+Thumbs.db
+.idea/
+.ropeproject/
+*.swp
+*.swo
+*.log

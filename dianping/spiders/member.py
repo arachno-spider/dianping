@@ -1,4 +1,5 @@
 import scrapy
+from scrapy.exceptions import CloseSpider
 
 from dianping.items import MemberItem, ReviewItem
 from dianping.parsers import parse_member, parse_reviews
@@ -9,6 +10,7 @@ class MemberSpider(scrapy.Spider):
 
     name = "member"
     allowed_domains = ["dianping.com"]
+    handle_httpstatus_list = [403, 404]
 
     def __init__(self, start_url: str | None = None, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -22,10 +24,17 @@ class MemberSpider(scrapy.Spider):
             yield scrapy.Request(url, callback=self.parse)
 
     def parse(self, response):
+        if response.status in (403, 404):
+            raise CloseSpider(f"大众点评页面被拦截或不存在：HTTP {response.status}")
+
         if "/reviews" in response.url:
             yield ReviewItem(source="dianping", url=response.url, **parse_reviews(response.text))
             return
 
-        yield MemberItem(source="dianping", url=response.url, **parse_member(response.text))
+        member = parse_member(response.text)
+        if not any(member.values()):
+            raise CloseSpider("会员主页未解析到数据，可能被登录/验证码拦截或选择器已失效")
+        yield MemberItem(source="dianping", url=response.url, **member)
+
         base = response.url.split("?")[0].rstrip("/")
         yield scrapy.Request(f"{base}/reviews", callback=self.parse)

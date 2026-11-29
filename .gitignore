@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 data/
 .idea/
+.scrapy/
+.coverage
+coverage.xml
+htmlcov/

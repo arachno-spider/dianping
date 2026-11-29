@@ -57,3 +57,10 @@ def test_parse_reviews_empty():
     data = parse_reviews("<html></html>")
     assert data["reviews"] == []
     assert data["review_count"] == 0
+
+
+def test_parse_reviews_uses_total_count_when_present():
+    html = REVIEWS_HTML + '<div class="total">共 12 条点评</div>'
+    data = parse_reviews(html, base="https://www.dianping.com")
+    assert data["review_count"] == 12
+    assert len(data["reviews"]) == 2

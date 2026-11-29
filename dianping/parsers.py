@@ -18,8 +18,13 @@ def _text(node) -> str:
     return node.get_text(" ", strip=True) if node is not None else ""
 
 
-def _paragraph(soup, index: int) -> str:
+def _paragraph(soup, index: int, *labels: str) -> str:
+    """优先按段落里的标签文字匹配，旧页面没有标签时退回固定序号。"""
     paragraphs = soup.select("div.user-time p")
+    for paragraph in paragraphs:
+        text = _text(paragraph)
+        if any(label in text for label in labels):
+            return text
     return _text(paragraphs[index]) if index < len(paragraphs) else ""
 
 
@@ -29,9 +34,9 @@ def parse_member(html: str) -> dict:
     return {
         "consumer_name": _text(soup.select_one("div.txt div.tit h2.name")),
         "contribution": _text(soup.select_one("div.user-time span#J_col_exp")),
-        "empirical": _paragraph(soup, 1),
-        "record_data": _paragraph(soup, 2),
-        "lastlogon": _paragraph(soup, 3),
+        "empirical": _paragraph(soup, 1, "等级", "DP"),
+        "record_data": _paragraph(soup, 2, "注册"),
+        "lastlogon": _paragraph(soup, 3, "最后登录", "登录"),
         "location": _text(soup.select_one("span.user-groun")),
         "label": " ".join(_text(em) for em in soup.select("span#J_usertag em")),
         "gender": (gender_node.get("class") or [""])[0] if gender_node else "",
@@ -47,6 +52,7 @@ def parse_reviews(html: str, base: str = DIANPING_BASE) -> dict:
     ]
     reviews = [review for review in reviews if review]
     href = (link.get("href") or "").strip() if link else ""
+    total = re.search(r"共\s*(\d+)\s*条", soup.get_text(" "))
     return {
         "consumer_name": _text(soup.select_one("div.txt div.tit h2.name")),
         "shop_name": _text(link),
@@ -54,5 +60,5 @@ def parse_reviews(html: str, base: str = DIANPING_BASE) -> dict:
         "shop_location": _text(soup.select_one("div.txt-c div.mode-tc.addres p")),
         "review_date": _text(soup.select_one("div.mode-tc.info span")),
         "reviews": reviews,
-        "review_count": len(reviews),
+        "review_count": int(total.group(1)) if total else len(reviews),
     }
